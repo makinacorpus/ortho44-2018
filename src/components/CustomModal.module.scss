@@ -1,15 +1,5 @@
 @import "../layouts/scss/variables";
 
-.overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.75);
-  z-index: 5;
-}
-
 .content {
   position: absolute;
   width: 95%;
@@ -20,6 +10,20 @@
   transform: translate(-50%, -50%);
   position: fixed;
   overflow: visible;
+
+  // Reset the <dialog> defaults
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+
+  &::backdrop {
+    background-color: rgba(0, 0, 0, 0.75);
+  }
 
   :global(.u-site__page) {
     padding-left: 4rem;

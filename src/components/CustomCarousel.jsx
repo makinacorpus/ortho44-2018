@@ -1,6 +1,6 @@
 import React from 'react';
 import classnames from 'classnames';
-import GatsbyLink from 'gatsby-link';
+import { Link } from 'react-router';
 
 import { Carousel } from 'react-responsive-carousel';
 import 'react-responsive-carousel/lib/styles/carousel.css';
@@ -64,7 +64,7 @@ const CustomCarousel = ({ className, items = [], ...props }) => (
               {item.frontmatter.title}
             </div>
 
-            <ButtonContextual component={GatsbyLink} to={item.fields.slug}>
+            <ButtonContextual component={Link} to={item.slug}>
               Découvrir
             </ButtonContextual>
           </div>

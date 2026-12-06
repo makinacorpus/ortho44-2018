@@ -1,4 +1,9 @@
 [build]
-  publish = "public"
+  publish = "dist"
   command = "npm run build"
 
+# Single-page app: every path is rendered by index.html, the app shows its own 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

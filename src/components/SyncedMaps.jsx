@@ -1,18 +1,12 @@
-/* eslint-disable no-param-reassign */
-import React, { Component } from 'react';
-import { navigateTo } from 'gatsby-link';
+import { Component } from 'react';
 
-import { Map, TileLayer, WMSTileLayer, GeoJSON, Marker, Tooltip } from 'react-leaflet';
+import { MapContainer, TileLayer, GeoJSON, Marker, Tooltip, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet.sync';
 import 'leaflet-sleep';
-// import 'leaflet-minimap';
-// import 'leaflet-minimap/src/Control.MiniMap.css';
 
 import 'leaflet/dist/leaflet.css';
 import classes from './SyncedMaps.module.scss';
-
-// import ALL_LAYERS from '../settings/layers';
 
 import markerIcons from '../helpers/markerIcons';
 import PMTilesLayer from './PMTilesLayer';
@@ -40,28 +34,35 @@ const unsyncMaps = maps => {
     }));
 };
 
-const AutoLayer = props => {
-  let Layer = TileLayer;
-  const customProps = {};
-  const { wms, geojson, pmtiles } = props;
+// Default marker for GeoJSON points
+const pointToLayer = (feature, latlng) => L.marker(latlng, { icon: markerIcons.default });
 
-  if (wms) {
-    Layer = WMSTileLayer;
+const AutoLayer = props => {
+  const { geojson, pmtiles } = props;
+
+  if (geojson) {
+    return <GeoJSON {...props} pointToLayer={pointToLayer} />;
   }
 
   if (pmtiles) {
-    Layer = PMTilesLayer;
+    return <PMTilesLayer {...props} />;
   }
 
-  if (geojson) {
-    Layer = GeoJSON;
+  return <TileLayer {...props} />;
+};
 
-    // Define default marker for GeoJSON points
-    customProps.pointToLayer = (feature, latlng) =>
-      L.marker(latlng, { icon: markerIcons.default });
-  }
-
-  return <Layer {...props} {...customProps} />;
+/** Reports the view of a map after each move, as `{ center: [lat, lng], zoom }`. */
+const ViewportEvents = ({ onViewportChanged }) => {
+  useMapEvents({
+    moveend: ({ target: map }) => {
+      if (typeof onViewportChanged !== 'function') {
+        return;
+      }
+      const { lat, lng } = map.getCenter();
+      onViewportChanged({ center: [lat, lng], zoom: map.getZoom() });
+    },
+  });
+  return null;
 };
 
 /*
@@ -74,8 +75,7 @@ const AutoLayer = props => {
 * are kept when zooming past maxNativeZoom, so the overlap is updated with the
 * zoom, not only when a tile is created.
 *
-* GridLayer's prototype is shared by every map: patched once, on first mount
-* (Leaflet is not loaded when building the HTML).
+* GridLayer's prototype is shared by every map: patched once, on first mount.
 */
 let tileOverlapPatched = false;
 
@@ -114,71 +114,63 @@ const patchTileOverlap = () => {
   /* eslint-enable no-underscore-dangle */
 };
 
-class SyncedMaps extends Component {
-  constructor (props) {
-    super(props);
-    this.mapRefs = [];
 
-    // this.miniMap = new L.Control.MiniMap(
-    //   new L.TileLayer(ALL_LAYERS.osm.url),
-    //   {
-    //     position: 'bottomleft',
-    //     mapOptions: {
-    //       sleep: false,
-    //     },
-    //   },
-    // );
-  }
+class SyncedMaps extends Component {
+  mapRefs = [];
 
   componentDidMount () {
-    const { updateMapRef } = this.props;
-    // this.bindMiniMap();
-    syncMaps(this.mapRefs);
-    if (typeof updateMapRef === 'function') {
-      updateMapRef(this.mapRefs[0]);
-    }
     patchTileOverlap();
   }
 
   componentDidUpdate () {
-    const { updateMapRef } = this.props;
-
-    // this.bindMiniMap();
-    syncMaps(this.mapRefs);
-    if (typeof updateMapRef === 'function') {
-      updateMapRef(this.mapRefs[0]);
-    }
+    this.syncWhenReady();
   }
 
   componentWillUnmount () {
-    unsyncMaps(this.mapRefs);
+    unsyncMaps(this.mapRefs.filter(Boolean));
   }
 
-  // bindMiniMap () {
-  //   if (this.miniMap) {
-  //     this.miniMap.remove();
+  // A MapContainer hands its Leaflet map over only once created, after its own
+  // render: maps are synced when the last one arrives.
+  setMapRef = index => map => {
+    if (map) {
+      this.mapRefs[index] = map;
+      this.syncWhenReady();
+    }
+  };
 
-  //     if (this.mapRefs.length === 1) {
-  //       this.miniMap.addTo(this.mapRefs[0]);
-  //     }
-  //   }
-  // }
+  syncWhenReady () {
+    const { maps, updateMapRef } = this.props;
+    const ready = this.mapRefs.filter(Boolean);
+    if (ready.length < maps.filter(map => !!map).length) {
+      return;
+    }
+
+    syncMaps(ready);
+    if (typeof updateMapRef === 'function') {
+      updateMapRef(ready[0]);
+    }
+  }
 
   render () {
-    unsyncMaps(this.mapRefs);
+    unsyncMaps(this.mapRefs.filter(Boolean));
     this.mapRefs = [];
 
-    const { maps, mapsProps, markers } = this.props;
+    const { maps, mapsProps, markers, navigate } = this.props;
+    const { viewport, onViewportChanged, ...mapOptions } = mapsProps;
 
     return (
       <div className={classes.syncedMaps}>
-        {maps.filter(map => !!map).map(map => (
-          <Map
+        {maps.filter(map => !!map).map((map, index) => (
+          <MapContainer
             key={JSON.stringify(map.layers && map.layers[0])}
-            ref={ref => { ref && this.mapRefs.push(ref.leafletElement); }}
-            {...mapsProps}
+            ref={this.setMapRef(index)}
+            center={viewport.center}
+            zoom={viewport.zoom}
+            {...mapOptions}
             zoomControl={false}
           >
+            <ViewportEvents onViewportChanged={onViewportChanged} />
             {map.layers && map.layers.map(layer => (
               <AutoLayer
                 key={JSON.stringify(layer)}
@@ -190,21 +182,16 @@ class SyncedMaps extends Component {
                 key={JSON.stringify(position)}
                 position={position}
                 icon={markerIcons[icon] || markerIcons.default}
-                onClick={() => (slug && navigateTo(slug))}
+                eventHandlers={{ click: () => (slug && navigate(slug)) }}
               >
                 {title && <Tooltip><span>{title}</span></Tooltip>}
               </Marker>
             ))}
-          </Map>
+          </MapContainer>
         ))}
       </div>
     );
   }
 }
 
-/**
- * Avoid calling SyncedMap component on html pre-rendering
- */
-const SyncedMapsWrapper = props => (typeof window !== 'undefined' ? <SyncedMaps {...props} /> : null);
-
-export default SyncedMapsWrapper;
+export default SyncedMaps;

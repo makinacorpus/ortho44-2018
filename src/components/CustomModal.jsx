@@ -1,33 +1,52 @@
-import React from 'react';
-import Modal from 'react-modal';
+import { useEffect, useRef } from 'react';
 import { Icon } from './cd44';
 
 import styles from './CustomModal.module.scss';
 
-Modal && Modal.setAppElement && Modal.setAppElement('#___gatsby');
+const CustomModal = ({ isOpen, handleClose, children }) => {
+  const dialogRef = useRef(null);
 
-const CustomModal = ({ isOpen, handleClose, children }) => (
-  <Modal
-    isOpen={isOpen}
-    onRequestClose={handleClose}
-    contentLabel="Modal"
-    className={styles.content}
-    overlayClassName={styles.overlay}
-  >
-    <button
-      type="button"
-      onClick={handleClose}
-      className={styles.closeButton}
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (isOpen && !dialog.open) {
+      dialog.showModal();
+    } else if (!isOpen && dialog.open) {
+      dialog.close();
+    }
+  }, [isOpen]);
+
+  const handleCancel = event => {
+    // Escape: let the parent decide, as it owns `isOpen`.
+    event.preventDefault();
+    handleClose();
+  };
+
+  // The dialog box has no padding: a click on the dialog itself is a click on the backdrop.
+  const handleClick = event => event.target === event.currentTarget && handleClose();
+
+  return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+    <dialog
+      ref={dialogRef}
+      aria-label="Modal"
+      className={styles.content}
+      onCancel={handleCancel}
+      onClick={handleClick}
     >
-      <Icon type="cross" /><br />
-      fermer
-    </button>
+      <button
+        type="button"
+        onClick={handleClose}
+        className={styles.closeButton}
+      >
+        <Icon type="cross" /><br />
+        fermer
+      </button>
 
-    <div className={styles.inner}>
-      {children}
-    </div>
-
-  </Modal>
-);
+      <div className={styles.inner}>
+        {isOpen && children}
+      </div>
+    </dialog>
+  );
+};
 
 export default CustomModal;

@@ -24,3 +24,15 @@
     z-index: 2;
   }
 }
+
+// Leaflet 1.9 blends tiles with `plus-lighter` to hide the seams between them,
+// which brightens the one-pixel overlap added by `patchTileOverlap` (SyncedMaps.jsx).
+:global(.leaflet-container img.leaflet-tile) {
+  mix-blend-mode: normal;
+}
+
+// Leaflet 1.9 sizes the map text in rem (0.75rem): with the 10px root font size
+// of the CD44 design system, tooltips and the sleep note would shrink to 7.5px.
+:global(.leaflet-container) {
+  font-size: 12px;
+}

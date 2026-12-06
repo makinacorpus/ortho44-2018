@@ -16,8 +16,6 @@ import CustomCarousel from '../components/CustomCarousel';
 
 import classes from './index.module.scss';
 
-const isLive = typeof window !== 'undefined';
-
 export default class IndexPage extends React.Component {
   constructor () {
     super();
@@ -161,7 +159,7 @@ export default class IndexPage extends React.Component {
           data: boundariesData,
         });
       } else {
-        (typeof window !== 'undefined') && fetch(ALL_LAYERS.boundaries.url)
+        fetch(ALL_LAYERS.boundaries.url)
           .then(res => res.json())
           .then(data => this.setState({ boundariesData: data }));
       }
@@ -182,9 +180,7 @@ export default class IndexPage extends React.Component {
   }
 
   geolocate () {
-    typeof window !== 'undefined'
-      && window.navigator
-      && window.navigator.geolocation.getCurrentPosition(({ coords }) => {
+    window.navigator.geolocation.getCurrentPosition(({ coords }) => {
         this.firstMap.setView([coords.latitude, coords.longitude], 17);
       });
   }
@@ -211,51 +207,33 @@ export default class IndexPage extends React.Component {
   }
 
   render () {
-    const { data } = this.props;
-    const { edges: posts } = data.allMarkdownRemark;
+    const { pages, navigate } = this.props;
     const { selection, roads, boundaries, cadastre, fullscreen, dlNotice } = this.state;
 
-    const isValidPoi = res => (res.node.frontmatter.templateKey === 'poi' && res.node.frontmatter.lat && res.node.frontmatter.lng);
+    const isValidPoi = ({ templateKey, frontmatter: { lat, lng } }) => (templateKey === 'poi' && lat && lng);
 
-    const markers = posts.filter(el => isValidPoi(el)).map(({ node }) => ({
-      position: [node.frontmatter.lat, node.frontmatter.lng],
-      title: node.frontmatter.title,
-      slug: node.fields.slug,
-      icon: node.frontmatter.marker_type,
+    const markers = pages.filter(isValidPoi).map(({ frontmatter, slug }) => ({
+      position: [frontmatter.lat, frontmatter.lng],
+      title: frontmatter.title,
+      slug,
+      icon: frontmatter.marker_type,
     }));
 
-    const downloadModalText = () => ({
-      __html: data.allMarkdownRemark.edges.filter(el => (el.node.frontmatter.id === 'picture-export'))[0].node.html,
-    });
+    const htmlOf = id => ({ __html: pages.find(page => page.frontmatter.id === id).html });
 
-    const carouselHeaderContent = {
-      __html: data.allMarkdownRemark.edges.filter(el => (el.node.frontmatter.id === 'carousel'))[0].node.html,
-    };
-
-    /**
-     * Sort markdown posts according order key.
-     */
-    posts.sort((a, b) => +a.node.frontmatter.order < +b.node.frontmatter.order);
-
-    const carouselItems = posts
-      .map(({ node }) => node)
-      .filter(
-        ({ frontmatter: { templateKey, promote } = {} } = {}) =>
-          (templateKey === 'poi' && promote),
-      );
+    // Pages come sorted by file name, the order of the Gatsby carousel.
+    const carouselItems = pages.filter(({ templateKey, frontmatter: { promote } }) => (templateKey === 'poi' && promote));
 
     return (
       <React.Fragment>
-        {isLive && (
-          <CustomModal
-            isOpen={dlNotice}
-            handleClose={() => this.setState({ dlNotice: false })}
-          >
-            <div className="t-md">
-              <div dangerouslySetInnerHTML={downloadModalText()} />
-            </div>
-          </CustomModal>
-        )}
+        <CustomModal
+          isOpen={dlNotice}
+          handleClose={() => this.setState({ dlNotice: false })}
+        >
+          <div className="t-md">
+            <div dangerouslySetInnerHTML={htmlOf('picture-export')} />
+          </div>
+        </CustomModal>
 
         <MapMenu
           selection={selection}
@@ -285,6 +263,7 @@ export default class IndexPage extends React.Component {
             <SyncedMaps
               maps={this.mapsFromSelection()}
               markers={markers}
+              navigate={navigate}
               updateMapRef={ref => { this.firstMap = ref; }}
               mapsProps={{
                 minZoom: 9,
@@ -305,7 +284,7 @@ export default class IndexPage extends React.Component {
         <div className={classes.carouselWrapper}>
           <div
             className={classes.carouselHeader}
-            dangerouslySetInnerHTML={carouselHeaderContent}
+            dangerouslySetInnerHTML={htmlOf('carousel')}
           />
 
           <CustomCarousel items={carouselItems} />
@@ -314,34 +293,3 @@ export default class IndexPage extends React.Component {
     );
   }
 }
-
-export const pageQuery = graphql`
-  query IndexQuery {
-    allMarkdownRemark {
-      edges {
-        node {
-          excerpt(pruneLength: 400)
-          html
-          id
-          fields {
-            slug
-          }
-          frontmatter {
-            id
-            templateKey
-            order
-
-            lat
-            link
-            lng
-            marker_type
-            media_type
-            picture
-            promote
-            title
-          }
-        }
-      }
-    }
-  }
-`;

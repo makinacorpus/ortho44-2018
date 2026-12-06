@@ -32,7 +32,7 @@ export const ALL_LAYERS = {
 
   boundaries: {
     geojson: true,
-    url: 'data/dpt44.geojson',
+    url: '/data/dpt44.geojson',
     style: {
       fillColor: 'transparent',
       fillOpacity: 0,
