@@ -4,7 +4,6 @@ node_modules
 .cache/
 # Build directory
 public/
-static/admin/*.bundle.*
 # Copied from node_modules by `npm run copy-vendor`
 static/vendor/
 .DS_Store
