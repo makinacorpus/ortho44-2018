@@ -55,9 +55,6 @@ const AutoLayer = props => {
 const ViewportEvents = ({ onViewportChanged }) => {
   useMapEvents({
     moveend: ({ target: map }) => {
-      if (typeof onViewportChanged !== 'function') {
-        return;
-      }
       const { lat, lng } = map.getCenter();
       onViewportChanged({ center: [lat, lng], zoom: map.getZoom() });
     },
@@ -140,14 +137,12 @@ class SyncedMaps extends Component {
   syncWhenReady () {
     const { maps, updateMapRef } = this.props;
     const ready = this.mapRefs.filter(Boolean);
-    if (ready.length < maps.filter(map => !!map).length) {
+    if (ready.length < maps.length) {
       return;
     }
 
     syncMaps(ready);
-    if (typeof updateMapRef === 'function') {
-      updateMapRef(ready[0]);
-    }
+    updateMapRef(ready[0]);
   }
 
   render () {
@@ -159,9 +154,9 @@ class SyncedMaps extends Component {
 
     return (
       <div className={classes.syncedMaps}>
-        {maps.filter(map => !!map).map((map, index) => (
+        {maps.map((map, index) => (
           <MapContainer
-            key={JSON.stringify(map.layers && map.layers[0])}
+            key={JSON.stringify(map.layers[0])}
             ref={this.setMapRef(index)}
             center={viewport.center}
             zoom={viewport.zoom}
@@ -169,7 +164,7 @@ class SyncedMaps extends Component {
             zoomControl={false}
           >
             <ViewportEvents onViewportChanged={onViewportChanged} />
-            {map.layers && map.layers.map(layer => (
+            {map.layers.map(layer => (
               <AutoLayer
                 key={JSON.stringify(layer)}
                 {...layer}

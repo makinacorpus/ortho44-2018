@@ -6,9 +6,6 @@ import { getLocationHref } from '../helpers';
 import classes from './Footer.module.scss';
 import Icon from './cd44/Icon';
 
-export const getCurrentUrl = () =>
-  encodeURIComponent(getLocationHref());
-
 const Footer = () => {
   const currentUrl = encodeURIComponent(getLocationHref());
 

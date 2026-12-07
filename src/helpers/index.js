@@ -54,11 +54,9 @@ export const unserializeViewport = (serial = '') => {
 };
 
 export const setHash = value => {
-  typeof window !== 'undefined'
-    && window.location
-    && (window.location.hash = value);
+  window.location.hash = value;
 };
 
-export const getHash = () => typeof window !== 'undefined' && window.location && window.location.hash.substr(1);
+export const getHash = () => window.location.hash.slice(1);
 
-export const getLocationHref = () => typeof window !== 'undefined' && window.location && window.location.href;
+export const getLocationHref = () => window.location.href;
