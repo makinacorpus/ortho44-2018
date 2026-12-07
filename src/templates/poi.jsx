@@ -2,12 +2,7 @@ import { ButtonInverted } from '../components/cd44';
 
 import classes from './poi.module.scss';
 
-export const PoiPageTemplate = ({
-  description,
-  title,
-  picture,
-  link,
-}) => (
+const PoiPage = ({ page: { frontmatter: { description, title, picture, link } } }) => (
   <section className="u-site__page">
     <h2>{title}</h2>
 
@@ -34,7 +29,5 @@ export const PoiPageTemplate = ({
 
   </section>
 );
-
-const PoiPage = ({ page }) => <PoiPageTemplate {...page.frontmatter} />;
 
 export default PoiPage;
