@@ -11,22 +11,21 @@ const PoiPage = ({ page: { frontmatter: { description, title, picture, link } } 
 
     <p className="u-site__excerpt">
       {description}
-
-      {link && (
-        <div>
-          <ButtonInverted
-            component="a"
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={classes.readmore}
-          >
-            En savoir plus
-          </ButtonInverted>
-        </div>
-      )}
     </p>
 
+    {link && (
+      <div>
+        <ButtonInverted
+          component="a"
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={classes.readmore}
+        >
+          En savoir plus
+        </ButtonInverted>
+      </div>
+    )}
   </section>
 );
 
