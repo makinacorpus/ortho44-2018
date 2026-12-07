@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import classnames from 'classnames';
 
 import { useNavigate } from 'react-router';
@@ -21,25 +21,28 @@ const MapMenu = ({
   cadastre,
 }) => {
   const navigate = useNavigate();
+  const searchLabelId = useId();
+  const compareLabelId = useId();
 
   return (
     <React.Fragment>
       <Box className={classes.searchBox}>
         <div className={classes.left}>
-          <p>Rechercher</p>
+          <p id={searchLabelId}>Rechercher</p>
 
           <GeoSearch
             className={classes.geoSearch}
             onSelect={handleResult}
             initialSearch={initialSearch}
-            inputProps={{ placeholder: placeName }}
+            inputProps={{ placeholder: placeName, 'aria-labelledby': searchLabelId }}
           />
         </div>
         <div className={classes.right}>
-          <p>Comparer 2016 avec</p>
+          <p id={compareLabelId}>Comparer 2016 avec</p>
 
           <div className={classes.selectWrapper}>
             <select
+              aria-labelledby={compareLabelId}
               value={selection.join('-')}
               onChange={event => showMaps(...event.target.value.split('-'))}
               className={classes.select}
