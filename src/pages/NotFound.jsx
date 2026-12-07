@@ -1,8 +1,14 @@
+import { Link } from 'react-router';
+
 const NotFoundPage = () => (
-  <div>
-    <h1>NOT FOUND</h1>
-    <p>You just hit a route that doesn&#39;t exist... the sadness.</p>
-  </div>
+  <section className="u-site__page">
+    <h2 className="u-site__title">Page introuvable</h2>
+    <p>
+      Cette adresse ne correspond à aucune page du site.
+      {' '}
+      <Link to="/">Retour à la carte</Link>
+    </p>
+  </section>
 );
 
 export default NotFoundPage;
