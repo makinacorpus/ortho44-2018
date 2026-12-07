@@ -31,11 +31,7 @@ export const loadContent = (pagesDir, siteHost) => markdownFiles(pagesDir)
     html: marked.parse(content).replaceAll('{{siteHost}}', siteHost),
   }));
 
-/** JSON keeps NaN coordinates (POI without a position) as NaN. */
-const toModule = pages => {
-  const json = JSON.stringify(pages, (key, value) => (Number.isNaN(value) ? '__NaN__' : value));
-  return `export default ${json.replaceAll('"__NaN__"', 'NaN')};\n`;
-};
+const toModule = pages => `export default ${JSON.stringify(pages)};\n`;
 
 export const contentPlugin = ({ pagesDir, siteHost }) => {
   const dir = resolve(pagesDir);
