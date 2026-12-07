@@ -70,6 +70,11 @@ export default class IndexPage extends React.Component {
       .catch(error => console.error('Commune boundaries unavailable', error));
   }
 
+  componentWillUnmount () {
+    // A pending update would write the map's hash on the next page's URL.
+    this.handleViewportChange.cancel();
+  }
+
   handleResult ({ label, geometry }) {
     const geojson = {
       type: 'Feature',
