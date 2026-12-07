@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy the CD44 design system loaded by the site into static/.
+"""Copy the CD44 design system loaded by the site into public/.
 
 Mirrors the layout of design.loire-atlantique.fr (css/, fonts/, assets/) so the
 stylesheets' relative paths keep working unchanged.
@@ -24,7 +24,7 @@ POPPINS_LICENSE = 'https://raw.githubusercontent.com/google/fonts/main/ofl/poppi
 POPPINS_SUBSETS = {'latin', 'latin-ext'}
 # Google Fonts picks the format from the browser: ask for woff2.
 USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
-STATIC = pathlib.Path(__file__).resolve().parent.parent / 'static'
+STATIC = pathlib.Path(__file__).resolve().parent.parent / 'public'
 
 
 def fetch(url):

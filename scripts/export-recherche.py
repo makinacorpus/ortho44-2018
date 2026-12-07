@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Export the searchable places of the cg44 Elasticsearch index as static files.
 
-Writes, in static/data/recherche/:
+Writes, in public/data/recherche/:
 - lieux.json: [name, type, code_insee] for a commune or canton,
   [name, 'LIEUDIT', None, MultiPoint coordinates, commune] for a lieu-dit; sorted by type
   then name. The index gives no commune for a lieu-dit: it is taken from the commune
@@ -21,7 +21,7 @@ ES = 'https://es3.makina-corpus.net'
 INDEX = 'cg44'
 TYPES = ['COMMUNE', 'CANTON', 'LIEUDIT']
 PRECISION = 5  # about 1 m
-OUT = pathlib.Path(__file__).resolve().parent.parent / 'static' / 'data' / 'recherche'
+OUT = pathlib.Path(__file__).resolve().parent.parent / 'public' / 'data' / 'recherche'
 # The index stores œ/Œ as the cp1252 bytes 0x9C/0x8C read as latin-1 control characters.
 MOJIBAKE = str.maketrans({'\x9c': 'œ', '\x8c': 'Œ'})
 
