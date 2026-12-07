@@ -1,29 +1,14 @@
-import React, { Component } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import classnames from 'classnames';
-
-import Autosuggest from 'react-autosuggest';
 import { debounce } from 'lodash';
 
 import { getLabel } from '../helpers';
+import { findPlaces, nextIndex, toWords } from './geoSearchLogic';
 
 import './GeoSearch.scss';
 
 const PLACES_URL = '/data/recherche/lieux.json';
 const contourUrl = code => `/data/recherche/contours/${code}.json`;
-const TYPE_RANK = { COMMUNE: 0, CANTON: 1, LIEUDIT: 2 };
-const MAX_SUGGESTIONS = 10;
-
-const renderSuggestion = suggestion => <span>{suggestion.label}</span>;
-
-/** Words of a text, lowercased, without diacritics, ligatures spelled out (œ → oe). */
-const toWords = text => text
-  .toLowerCase()
-  .replace(/œ/g, 'oe')
-  .replace(/æ/g, 'ae')
-  .normalize('NFD')
-  .replace(/[̀-ͯ]/g, '')
-  .split(/[^a-z0-9]+/)
-  .filter(Boolean);
 
 let placesPromise;
 
@@ -48,111 +33,164 @@ const loadPlaces = () => {
   return placesPromise;
 };
 
-/** Places where each searched word starts a word of the name, communes first. */
-const findPlaces = (places, value) => {
-  const searched = toWords(value);
-  if (!searched.length) {
-    return [];
-  }
-  const matches = place => searched.every(word => place.words.some(w => w.startsWith(word)));
-  return places
-    .filter(matches)
-    .sort((a, b) => (TYPE_RANK[a.type] - TYPE_RANK[b.type]) || (a.label.length - b.label.length))
-    .slice(0, MAX_SUGGESTIONS);
-};
-
 /** GeoJSON geometry of a place: a point for a lieu-dit, else an outline fetched on demand. */
 const loadGeometry = place => (place.coordinates
   ? Promise.resolve({ type: 'MultiPoint', coordinates: place.coordinates })
   : fetch(contourUrl(place.code)).then(res => res.json()));
 
-class GeoSearch extends Component {
-  constructor (props) {
-    super(props);
+/**
+ * Place search field with suggestions, an ARIA combobox.
+ * Class names follow react-autosuggest, which it replaces.
+ */
+const GeoSearch = ({ onSelect, initialSearch, inputProps, className }) => {
+  const id = useId();
+  const listId = `${id}-list`;
+  const optionId = index => `${id}-option-${index}`;
 
-    this.state = {
-      value: '',
-      isLoading: false,
-      suggestions: [],
-    };
+  const [value, setValue] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [active, setActive] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
+  const latestValue = useRef('');
 
-    this.loadSuggestions = debounce(this.loadSuggestions, 200);
-
-    if (props.initialSearch) {
-      this.directSearch(props.initialSearch.split('=')[1]);
-    }
-  }
-
-  onChange = (event, { newValue }) => {
-    this.setState({
-      value: newValue,
-    });
-  };
-
-  onSuggestionSelected = (event, { suggestion }) => {
-    const { onSelect } = this.props;
+  const select = place => {
     if (typeof onSelect !== 'function') {
       return;
     }
-    loadGeometry(suggestion)
-      .then(geometry => onSelect({ label: suggestion.label, geometry }))
+    loadGeometry(place)
+      .then(geometry => onSelect({ label: place.label, geometry }))
       .catch(error => console.error('Place outline unavailable', error)); // eslint-disable-line no-console
   };
 
-  getSuggestionValue = suggestion => suggestion.label;
+  const loadSuggestions = useMemo(() => debounce(text => {
+    setIsLoading(true);
+    loadPlaces()
+      .then(places => {
+        // A slower answer for an older text must not replace the current list.
+        if (text === latestValue.current) {
+          setSuggestions(findPlaces(places, text));
+          setActive(0);
+        }
+      })
+      .catch(error => console.error('Place list unavailable', error)) // eslint-disable-line no-console
+      .finally(() => setIsLoading(false));
+  }, 200), []);
 
-  directSearch (code) {
+  useEffect(() => () => loadSuggestions.cancel(), [loadSuggestions]);
+
+  useEffect(() => {
+    const code = initialSearch && initialSearch.split('=')[1];
+    if (!code) {
+      return;
+    }
     loadPlaces()
       .then(places => {
         const place = places.find(item => item.code === code);
         if (place) {
-          this.onSuggestionSelected(null, { suggestion: place });
+          select(place);
         }
       })
       .catch(error => console.error('Place list unavailable', error)); // eslint-disable-line no-console
-  }
+  }, [initialSearch]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  loadSuggestions (value) {
-    this.setState({
-      isLoading: true,
-    });
+  const close = () => {
+    loadSuggestions.cancel();
+    setSuggestions([]);
+  };
 
-    loadPlaces()
-      .then(places => this.setState({
-        isLoading: false,
-        suggestions: findPlaces(places, value),
-      }))
-      .catch(error => {
-        console.error('Place list unavailable', error); // eslint-disable-line no-console
-        this.setState({ isLoading: false });
-      });
-  }
+  const choose = place => {
+    latestValue.current = place.label;
+    setValue(place.label);
+    close();
+    select(place);
+  };
 
-  render () {
-    const { value, suggestions, isLoading } = this.state;
-    const { inputProps, className } = this.props;
+  const handleChange = event => {
+    const text = event.target.value;
+    latestValue.current = text;
+    setValue(text);
+    if (text.trim()) {
+      loadSuggestions(text);
+    } else {
+      close();
+    }
+  };
 
-    const customInputProps = {
-      ...inputProps,
-      value,
-      onChange: this.onChange,
-    };
+  const isOpen = isFocused && suggestions.length > 0;
 
-    return (
-      <div className={classnames(className, { loading: isLoading })}>
-        <Autosuggest
-          suggestions={suggestions}
-          onSuggestionsFetchRequested={res => this.loadSuggestions(res.value)}
-          onSuggestionsClearRequested={() => this.setState({ suggestions: [] })}
-          onSuggestionSelected={this.onSuggestionSelected}
-          getSuggestionValue={this.getSuggestionValue}
-          renderSuggestion={renderSuggestion}
-          inputProps={customInputProps}
-          highlightFirstSuggestion
+  const handleKeyDown = event => {
+    if (event.key === 'Escape') {
+      close();
+      return;
+    }
+    if (!isOpen) {
+      return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActive(current => nextIndex(current, event.key, suggestions.length));
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      choose(suggestions[active]);
+    }
+  };
+
+  return (
+    <div className={classnames(className, { loading: isLoading })}>
+      <div
+        className={classnames('react-autosuggest__container', {
+          'react-autosuggest__container--open': isOpen,
+        })}
+      >
+        <input
+          type="text"
+          autoComplete="off"
+          {...inputProps}
+          className={classnames('react-autosuggest__input', {
+            'react-autosuggest__input--open': isOpen,
+            'react-autosuggest__input--focused': isFocused,
+          })}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={isOpen}
+          aria-controls={listId}
+          aria-activedescendant={isOpen ? optionId(active) : undefined}
+          value={value}
+          onChange={handleChange}
+          onKeyDown={handleKeyDown}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
         />
+        <div
+          className={classnames('react-autosuggest__suggestions-container', {
+            'react-autosuggest__suggestions-container--open': isOpen,
+          })}
+        >
+          <ul id={listId} role="listbox" className="react-autosuggest__suggestions-list">
+            {isOpen && suggestions.map((place, index) => (
+              <li
+                // Lieux-dits have no code; the list is rebuilt on each search anyway.
+                key={index} // eslint-disable-line react/no-array-index-key
+                id={optionId(index)}
+                role="option"
+                aria-selected={index === active}
+                className={classnames('react-autosuggest__suggestion', {
+                  'react-autosuggest__suggestion--highlighted': index === active,
+                })}
+                // Keep the focus in the field, so that blur does not close the list first.
+                onMouseDown={event => event.preventDefault()}
+                onMouseEnter={() => setActive(index)}
+                onClick={() => choose(place)}
+              >
+                <span>{place.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
-    );
-  }
-}
+    </div>
+  );
+};
 
 export default GeoSearch;
