@@ -1,23 +1,42 @@
 @import "../layouts/scss/variables";
 
 .carousel.carousel.carousel {
+  position: relative;
   max-width: 900px;
   margin: 0 auto;
+}
 
-  ul {
-    padding: 0;
-  }
-  li {
-    list-style-image: none;
-    margin: 0;
-  }
+.track {
+  display: flex;
+  align-items: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  transition: height .15s ease-in;
+}
 
-  :global {
-    .carousel .control-dots {
-      text-align: left;
-      padding-left: 1em;
-    }
+.slide {
+  position: relative;
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  text-align: center;
+
+  img {
+    display: block;
+    width: 100%;
   }
+}
+
+.indicators {
+  position: absolute;
+  bottom: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 10px 0;
+  padding-left: 1em;
+  text-align: left;
 }
 
 .slideAction {
@@ -71,6 +90,8 @@
   color: white;
   font-size: 2em;
   cursor: pointer;
+  background: none;
+  border: 0;
 
   z-index: 2;
 
@@ -84,7 +105,7 @@
   text-align: right;
 }
 
-.arrowLeft {
+.arrowPrev {
   left: 0;
   text-align: left;
 }

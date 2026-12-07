@@ -13,12 +13,13 @@ import { DEFAULT_BASE, ALL_LAYERS } from '../settings/layers';
 
 import { getRandomPlace, serializeViewport, unserializeViewport, setHash, getHash } from '../helpers';
 import CustomCarousel from '../components/CustomCarousel';
+import { carouselItems } from '../carousel';
 
 import classes from './index.module.scss';
 
 export default class IndexPage extends React.Component {
-  constructor () {
-    super();
+  constructor (props) {
+    super(props);
 
     this.state = {
       selection: [DEFAULT_BASE],
@@ -33,6 +34,8 @@ export default class IndexPage extends React.Component {
     };
 
     [this.placeName, this.viewport] = getRandomPlace();
+    // Pages are fixed at build time: a single list keeps the carousel observers.
+    this.carouselItems = carouselItems(props.pages);
 
     const hash = getHash();
     if (hash) {
@@ -221,9 +224,6 @@ export default class IndexPage extends React.Component {
 
     const htmlOf = id => ({ __html: pages.find(page => page.frontmatter.id === id).html });
 
-    // Pages come sorted by file name, the order of the Gatsby carousel.
-    const carouselItems = pages.filter(({ templateKey, frontmatter: { promote } }) => (templateKey === 'poi' && promote));
-
     return (
       <React.Fragment>
         <CustomModal
@@ -287,7 +287,7 @@ export default class IndexPage extends React.Component {
             dangerouslySetInnerHTML={htmlOf('carousel')}
           />
 
-          <CustomCarousel items={carouselItems} />
+          <CustomCarousel items={this.carouselItems} />
         </div>
       </React.Fragment>
     );
