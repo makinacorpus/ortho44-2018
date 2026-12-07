@@ -166,7 +166,8 @@ class SyncedMaps extends Component {
             <ViewportEvents onViewportChanged={onViewportChanged} />
             {map.layers.map(layer => (
               <AutoLayer
-                key={JSON.stringify(layer)}
+                // The search result has no URL: its data tells results apart.
+                key={layer.url ?? JSON.stringify(layer.data)}
                 {...layer}
               />
             ))}
