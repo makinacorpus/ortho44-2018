@@ -53,8 +53,12 @@ export const unserializeViewport = (serial = '') => {
   return false;
 };
 
+/**
+ * Replaces the hash of the current history entry, so that each map move does
+ * not add an entry. The router's state (the entry's key) is kept.
+ */
 export const setHash = value => {
-  window.location.hash = value;
+  window.history.replaceState(window.history.state, '', `#${value}`);
 };
 
 export const getHash = () => window.location.hash.slice(1);
