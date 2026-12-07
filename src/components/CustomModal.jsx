@@ -3,7 +3,7 @@ import { Icon } from './cd44';
 
 import styles from './CustomModal.module.scss';
 
-const CustomModal = ({ isOpen, handleClose, children }) => {
+const CustomModal = ({ isOpen, handleClose, label, children }) => {
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ const CustomModal = ({ isOpen, handleClose, children }) => {
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <dialog
       ref={dialogRef}
-      aria-label="Modal"
+      aria-label={label}
       className={styles.content}
       onCancel={handleCancel}
       onClick={handleClick}

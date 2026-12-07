@@ -7,10 +7,10 @@ import CustomModal from './components/CustomModal';
 import './layouts/main.scss';
 
 /**
- * Site frame. `modal`, when given, is shown in a dialog over `children`,
- * with the page background frozen.
+ * Site frame. `modal`, when given, is shown in a dialog named `modalLabel`
+ * over `children`, with the page background frozen.
  */
-const Layout = ({ children, modal, onCloseModal }) => {
+const Layout = ({ children, modal, modalLabel, onCloseModal }) => {
   const hasModal = !!modal;
 
   useEffect(() => {
@@ -34,7 +34,7 @@ const Layout = ({ children, modal, onCloseModal }) => {
 
         <div>
           {hasModal && (
-            <CustomModal isOpen handleClose={onCloseModal}>
+            <CustomModal isOpen handleClose={onCloseModal} label={modalLabel}>
               {modal}
             </CustomModal>
           )}

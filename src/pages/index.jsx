@@ -227,6 +227,7 @@ export default class IndexPage extends React.Component {
       <React.Fragment>
         <CustomModal
           isOpen={dlNotice}
+          label="Exporter l'image"
           handleClose={() => this.setState({ dlNotice: false })}
         >
           <div className="t-md">

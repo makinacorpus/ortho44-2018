@@ -48,6 +48,7 @@ const App = () => {
   return (
     <Layout
       modal={isModal && <PageView page={page} />}
+      modalLabel={page?.frontmatter.title}
       onCloseModal={() => navigate('/')}
     >
       {isHome || isModal
