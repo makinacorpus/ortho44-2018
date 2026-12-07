@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import pages from 'virtual:content';
 
 import Layout from './Layout';
-import IndexPage from './pages/index';
 import NotFound from './pages/NotFound';
 import DefaultPage from './templates/default-page';
 import PoiPage from './templates/poi';
 import { pageTitle, resolvePage, shouldShowAsModal } from './routing';
+
+// The map and its libraries load only when the map is shown.
+const IndexPage = lazy(() => import('./pages/index'));
 
 const TEMPLATES = {
   'default-page': DefaultPage,
@@ -52,7 +54,11 @@ const App = () => {
       onCloseModal={() => navigate('/')}
     >
       {isHome || isModal
-        ? <IndexPage pages={pages} navigate={navigate} />
+        ? (
+          <Suspense fallback={null}>
+            <IndexPage pages={pages} navigate={navigate} />
+          </Suspense>
+        )
         : <PageView page={page} />}
     </Layout>
   );
