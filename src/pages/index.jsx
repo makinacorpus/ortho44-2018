@@ -62,6 +62,14 @@ export default class IndexPage extends React.Component {
     this.zoomOut = this.zoomOut.bind(this);
   }
 
+  componentDidMount () {
+    // Boundaries are shown by default: load them once, whatever the renders.
+    fetch(ALL_LAYERS.boundaries.url)
+      .then(res => res.json())
+      .then(data => this.setState({ boundariesData: data }))
+      .catch(error => console.error('Commune boundaries unavailable', error));
+  }
+
   handleResult ({ label, geometry }) {
     const geojson = {
       type: 'Feature',
@@ -154,17 +162,11 @@ export default class IndexPage extends React.Component {
       maps[0].layers.push(ALL_LAYERS.roads);
     }
 
-    if (boundaries) {
-      if (boundariesData) {
-        maps[0].layers.push({
-          ...ALL_LAYERS.boundaries,
-          data: boundariesData,
-        });
-      } else {
-        fetch(ALL_LAYERS.boundaries.url)
-          .then(res => res.json())
-          .then(data => this.setState({ boundariesData: data }));
-      }
+    if (boundaries && boundariesData) {
+      maps[0].layers.push({
+        ...ALL_LAYERS.boundaries,
+        data: boundariesData,
+      });
     }
 
     if (resultLayer) {
