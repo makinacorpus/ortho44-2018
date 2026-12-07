@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import classnames from 'classnames';
 
 import { getLabel } from '../helpers';
@@ -53,13 +53,19 @@ const GeoSearch = ({ onSelect, initialSearch, inputProps, className }) => {
   const [isFocused, setIsFocused] = useState(false);
   // Text whose suggestions are wanted; empty when the list is closed.
   const [query, setQuery] = useState('');
+  // Number of the last place chosen: an outline that arrives late for an
+  // earlier choice must not move the map away from the current one.
+  const lastSelection = useRef(0);
 
   const select = place => {
     if (typeof onSelect !== 'function') {
       return;
     }
+    lastSelection.current += 1;
+    const selection = lastSelection.current;
     loadGeometry(place)
-      .then(geometry => onSelect({ label: place.label, geometry }))
+      .then(geometry => selection === lastSelection.current
+        && onSelect({ label: place.label, geometry }))
       .catch(error => console.error('Place outline unavailable', error));
   };
 
