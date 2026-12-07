@@ -85,7 +85,6 @@ const patchTileOverlap = () => {
   }
   tileOverlapPatched = true;
 
-  /* eslint-disable no-underscore-dangle */
   const { _initTile: initTile, _setZoomTransforms: setZoomTransforms } = L.GridLayer.prototype;
 
   L.GridLayer.include({
@@ -111,7 +110,6 @@ const patchTileOverlap = () => {
       tile.style.height = `${tileSize.y + overlap}px`;
     },
   });
-  /* eslint-enable no-underscore-dangle */
 };
 
 

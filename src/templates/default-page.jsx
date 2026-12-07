@@ -1,5 +1,3 @@
-import React from 'react';
-import PropTypes from 'prop-types';
 import Content, { HTMLContent } from '../components/Content';
 
 export const DefaultPageTemplate = ({
@@ -19,12 +17,6 @@ export const DefaultPageTemplate = ({
   );
 };
 
-DefaultPageTemplate.propTypes = {
-  title: PropTypes.string.isRequired,
-  content: PropTypes.string,
-  contentComponent: PropTypes.func,
-};
-
 const DefaultPage = ({ page }) => (
   <DefaultPageTemplate
     contentComponent={HTMLContent}
@@ -32,9 +24,5 @@ const DefaultPage = ({ page }) => (
     content={page.html}
   />
 );
-
-DefaultPage.propTypes = {
-  page: PropTypes.object.isRequired,
-};
 
 export default DefaultPage;

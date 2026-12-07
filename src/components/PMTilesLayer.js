@@ -14,7 +14,7 @@ const sourceFor = url => {
 
 /** Raster layer read from a PMTiles archive. */
 const PMTilesLayer = createTileLayerComponent(
-  ({ url, eventHandlers: _eventHandlers, ...options }, context) => createElementObject(
+  ({ url, eventHandlers, ...options }, context) => createElementObject(
     leafletRasterLayer(sourceFor(url), withPane(options, context)),
     context,
   ),

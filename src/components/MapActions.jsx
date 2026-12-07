@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { IconButton } from './cd44';
 
 import classes from './MapActions.module.scss';

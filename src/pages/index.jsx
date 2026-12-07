@@ -1,4 +1,3 @@
-/* eslint-disable no-underscore-dangle */
 import React from 'react';
 import bbox from '@turf/bbox';
 import { debounce, isEqual } from 'lodash';

@@ -1,4 +1,3 @@
-import React from 'react';
 import { ButtonInverted } from '../components/cd44';
 
 import classes from './poi.module.scss';

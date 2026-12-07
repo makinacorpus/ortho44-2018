@@ -1,5 +1,3 @@
-import React from 'react';
-
 const Icons = () => (
   <svg style={{ display: 'none' }} xmlns="http://www.w3.org/2000/svg">
     <symbol id="arrow-top" viewBox="0 0 24 24">

@@ -1,6 +1,5 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import classnames from 'classnames';
-import { debounce } from 'lodash';
 
 import { getLabel } from '../helpers';
 import { findPlaces, nextIndex, toWords } from './geoSearchLogic';
@@ -52,7 +51,8 @@ const GeoSearch = ({ onSelect, initialSearch, inputProps, className }) => {
   const [active, setActive] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
-  const latestValue = useRef('');
+  // Text whose suggestions are wanted; empty when the list is closed.
+  const [query, setQuery] = useState('');
 
   const select = place => {
     if (typeof onSelect !== 'function') {
@@ -60,24 +60,32 @@ const GeoSearch = ({ onSelect, initialSearch, inputProps, className }) => {
     }
     loadGeometry(place)
       .then(geometry => onSelect({ label: place.label, geometry }))
-      .catch(error => console.error('Place outline unavailable', error)); // eslint-disable-line no-console
+      .catch(error => console.error('Place outline unavailable', error));
   };
 
-  const loadSuggestions = useMemo(() => debounce(text => {
-    setIsLoading(true);
-    loadPlaces()
-      .then(places => {
-        // A slower answer for an older text must not replace the current list.
-        if (text === latestValue.current) {
-          setSuggestions(findPlaces(places, text));
-          setActive(0);
-        }
-      })
-      .catch(error => console.error('Place list unavailable', error)) // eslint-disable-line no-console
-      .finally(() => setIsLoading(false));
-  }, 200), []);
-
-  useEffect(() => () => loadSuggestions.cancel(), [loadSuggestions]);
+  useEffect(() => {
+    if (!query) {
+      return undefined;
+    }
+    // A slower answer for an older text must not replace the current list.
+    let isStale = false;
+    const timer = setTimeout(() => {
+      setIsLoading(true);
+      loadPlaces()
+        .then(places => {
+          if (!isStale) {
+            setSuggestions(findPlaces(places, query));
+            setActive(0);
+          }
+        })
+        .catch(error => console.error('Place list unavailable', error))
+        .finally(() => setIsLoading(false));
+    }, 200);
+    return () => {
+      isStale = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
 
   useEffect(() => {
     const code = initialSearch && initialSearch.split('=')[1];
@@ -91,16 +99,15 @@ const GeoSearch = ({ onSelect, initialSearch, inputProps, className }) => {
           select(place);
         }
       })
-      .catch(error => console.error('Place list unavailable', error)); // eslint-disable-line no-console
+      .catch(error => console.error('Place list unavailable', error));
   }, [initialSearch]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const close = () => {
-    loadSuggestions.cancel();
+    setQuery('');
     setSuggestions([]);
   };
 
   const choose = place => {
-    latestValue.current = place.label;
     setValue(place.label);
     close();
     select(place);
@@ -108,10 +115,9 @@ const GeoSearch = ({ onSelect, initialSearch, inputProps, className }) => {
 
   const handleChange = event => {
     const text = event.target.value;
-    latestValue.current = text;
     setValue(text);
     if (text.trim()) {
-      loadSuggestions(text);
+      setQuery(text);
     } else {
       close();
     }
@@ -169,9 +175,11 @@ const GeoSearch = ({ onSelect, initialSearch, inputProps, className }) => {
         >
           <ul id={listId} role="listbox" className="react-autosuggest__suggestions-list">
             {isOpen && suggestions.map((place, index) => (
+              // The keyboard is handled by the field (aria-activedescendant).
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events
               <li
                 // Lieux-dits have no code; the list is rebuilt on each search anyway.
-                key={index} // eslint-disable-line react/no-array-index-key
+                key={index}
                 id={optionId(index)}
                 role="option"
                 aria-selected={index === active}
